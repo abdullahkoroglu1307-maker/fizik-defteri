@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sınıf defteri sayfası: kırmızı kenar çizgisi ve mavi satırlar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37,30 L71,30 Q75,30 75,34 L75,74 Q75,78 71,78 L37,78 Q33,78 33,74 L33,34 Q33,30 37,30 Z" />
+    <path
+        android:strokeColor="#CF2A27"
+        android:strokeWidth="2.4"
+        android:pathData="M42,30 L42,78" />
+    <path
+        android:strokeColor="#2343C4"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M47,42 L69,42 M47,51 L69,51 M47,60 L64,60 M47,69 L60,69" />
+</vector>
