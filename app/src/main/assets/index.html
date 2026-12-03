@@ -253,6 +253,7 @@ td.fz .ni{border-color:color-mix(in srgb,var(--blue) 55%,var(--line));font-weigh
   <span class="sync" id="sync">Açılıyor…</span>
 </header>
 <div class="banner" id="banner" hidden><span><b>Örnek verilerle açıldı.</b> Buradaki değişiklikler kaydedilmez; kendi sınıf listeni yüklediğinde örnekler silinir ve kayıt başlar.</span><button class="b sm pri" data-act="upload">Sınıf listesi yükle</button><button class="b sm" data-act="demoClear">Örnekleri sil, boş başla</button></div>
+<div class="banner" id="oyb" hidden><span><b>Yedek zamanı.</b> <span id="oybT"></span> Verilerin yalnızca bu cihazda duruyor.</span><button class="b sm pri" data-act="backup">Yedek indir</button><button class="b sm" data-act="oyErtele">Yarın hatırlat</button></div>
 <div class="banner" id="upd" hidden><span><b>Yeni sürüm indirildi.</b> Yenileyince geçerli olur; verilerin korunur.</span><button class="b sm pri" data-act="appReload">Şimdi yenile</button></div>
 <main id="view"><section class="band"><p class="mute">Sınıf defteri açılıyor…</p></section></main>
 
@@ -408,7 +409,7 @@ async function flush(){if(DEMO)return;if(saving){again=true;return}saving=true;s
   try{if(MODE==='db'){const docs=toDocs();const keys=new Set([...Object.keys(docs),...Object.keys(saved)]);
       for(const k of keys){const j=docs[k]?JSON.stringify(docs[k]):null;if(j===(saved[k]??null))continue;const ref=COL.doc(k);await retry(()=>j===null?ref.delete():ref.set(JSON.parse(j)));if(j===null)delete saved[k];else saved[k]=j}}
     else if(MODE==='local')localStorage.setItem(LS,JSON.stringify(S));
-    setSync(MODE==='local'?'Bu tarayıcıya kaydedildi':'Kaydedildi')}
+    setSync(MODE==='local'?'Bu cihaza kaydedildi':'Kaydedildi')}
   catch(e){const c=e&&e.code;setSync(c==='quota_exceeded'?'Depolama dolu, kaydedilemedi':c==='invalid_argument'?'Kaydedilemedi (yetki ya da boyut)':c==='revoked'?'Erişim kapandı, kaydedilemedi':'Kaydedilemedi, birazdan yeniden denenecek',true);if(!c||c==='unavailable'||c==='resource_exhausted'){clearTimeout(saveT);saveT=setTimeout(flush,10000)}}
   finally{saving=false;if(again){again=false;flush()}}}
 addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);flush()}});
@@ -498,7 +499,9 @@ const alertLi=a=>`<li class="al l${a.lvl}"><span><a href="#o-${a.s.id}"><b>${esc
 function vClasses(){const cl=classes();
   return `<section class="band"><div class="wrap"><div class="sh"><h1>Sınıflar</h1><div class="btns"><button class="b pri" data-act="upload">Sınıf listesi yükle</button><button class="b" data-act="clsNew">Boş sınıf ekle</button></div></div>
 ${cl.length?`<div class="cards">${cl.map(c=>{const C=cs(c),last=[...c.ders].sort(byDate).at(-1);return `<a class="ccard" href="#s-${c.id}"><span class="cn">${esc(c.ad)}</span><span class="mute sm">${c.ogr.length} öğrenci · ${c.ders.length} ders kaydı · ${c.sinav.length} sınav · ${c.odev.length} ödev</span><span class="cl">${last?'Son konu: '+esc(cut(last.k||'—',48)):'Henüz ders kaydı yok'}</span><span class="cs"><span>Devam <b>${pct(C.devam)}</b></span><span>Ödev <b>${pct(C.hw)}</b></span><span>TYT <b>${fn(C.ex.TYT.m,2)}</b></span><span>AYT <b>${fn(C.ex.AYT.m,2)}</b></span><span>Yazılı <b>${fn(C.ex.YAZ.m,1)}</b></span></span></a>`}).join('')}</div>`:'<p class="mute">Henüz sınıf yok. Sınıf listesi yükleyerek başla.</p>'}
-<div class="pan" style="margin-top:28px"><h3>Yedek</h3><p class="sm mute">Tüm kayıtları JSON dosyası olarak indir ya da bir yedekten geri yükle.</p><div class="btns"><button class="b" data-act="backup">Yedek indir</button><label class="b">Yedekten yükle<input type="file" id="restoreF" accept=".json,application/json" hidden></label></div></div>${appPanel()}</div></section>`}
+<div class="pan" style="margin-top:28px"><h3>Yedek</h3><p class="sm mute">Tüm kayıtlar tek bir dosyaya yedeklenir; yeni telefonda ya da veri kaybında “Yedekten yükle” ile geri gelir. Gemini anahtarın yedeğe girmez.</p>
+<label class="fl" style="max-width:300px;margin-bottom:8px">Otomatik yedek<select data-f="oy" id="oyS">${[['gun','Her gün'],['hafta','Haftada bir'],['kapali','Kapalı']].map(([v,l])=>`<option value="${v}"${oyAyar()===v?' selected':''}>${l}</option>`).join('')}</select></label>
+<p class="sm" id="oyDurum">${esc(oyDurumMetin())}</p><div class="btns"><button class="b" data-act="backup">Yedek indir</button><label class="b">Yedekten yükle<input type="file" id="restoreF" accept=".json,application/json" hidden></label></div></div>${appPanel()}</div></section>`}
 function appInfo(){try{return window.Android&&window.Android.info?JSON.parse(window.Android.info()):null}catch(e){return null}}
 function appPanel(){const i=appInfo();if(!i)return'';const t=i.tarih?new Date(i.tarih):null;
   return `<div class="pan" style="margin-top:16px"><h3>Uygulama</h3><p class="sm mute">Sürüm ${esc(i.surum)} · ${i.guncel?`sayfa GitHub'dan güncellendi${t?' ('+t.getDate()+' '+AY[t.getMonth()]+' '+pad(t.getHours())+':'+pad(t.getMinutes())+')':''}`:'APK ile gelen sayfa kullanılıyor'}. Uygulama açılışta yeni sürümü kendisi denetler.</p><div class="btns"><button class="b" data-act="appCheck">Güncellemeyi denetle</button>${i.guncel?'<button class="b" data-act="appReset">APK ile gelen sürüme dön</button>':''}<button class="b" data-act="appApk">En son APK'yı indir</button></div></div>`}
@@ -661,7 +664,20 @@ function prPreview(P){const n=Math.max(...[1,2,3,4,5].map(d=>P.gun[d].length),0)
 /* ---------- PDF ---------- */
 let PDFP=null,PDFBUSY=false;
 function saveBlob(name,data){const b=data instanceof Blob?data:new Blob([data],{type:'application/json'});
-  if(window.Android&&window.Android.saveFile){const mime=/\.pdf$/i.test(name)?'application/pdf':/\.json$/i.test(name)?'application/json':'application/octet-stream';const fr=new FileReader();fr.onload=()=>{const s=String(fr.result);let ok='';try{ok=window.Android.saveFile(s.slice(s.indexOf(',')+1),name,mime)}catch(e){}if(!ok)toast('Dosya kaydedilemedi')};fr.readAsDataURL(b);return}const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  if(window.Android&&window.Android.saveFile){const mime=/\.pdf$/i.test(name)?'application/pdf':/\.json$/i.test(name)?'application/json':'application/octet-stream';return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result);let ok='';try{ok=window.Android.saveFile(s.slice(s.indexOf(',')+1),name,mime)}catch(e){}if(!ok)toast('Dosya kaydedilemedi');res(!!ok)};fr.onerror=()=>{toast('Dosya kaydedilemedi');res(false)};fr.readAsDataURL(b)})}const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return Promise.resolve(true)}
+const OY='fizik-defteri-oto-yedek',OYA='fizik-defteri-oto-yedek-ayar',OYE='fizik-defteri-oto-yedek-erte';
+const oyAyar=()=>lsGet(OYA)||'hafta',oyAralik=()=>oyAyar()==='gun'?864e5:oyAyar()==='hafta'?7*864e5:Infinity;
+const oySon=()=>{try{return JSON.parse(lsGet(OY)||'null')}catch(e){return null}};
+const yedekVeri=()=>JSON.stringify({uygulama:'fizik-defteri',surum:1,tarih:today(),veri:S});
+const yedekAdi=()=>{const d=new Date();return `fizik-defteri-yedek-${dstr(d)}-${pad(d.getHours())}${pad(d.getMinutes())}.json`};
+const inApp=()=>!!(window.Android&&window.Android.saveFile);
+function oyDurumMetin(){const s=oySon(),a=oyAyar();let t=s?`Son yedek: ${fdl(dstr(new Date(s.t)))} ${hhmm(s.t).slice(0,5)}${s.oto?' (otomatik)':''}${inApp()?' · İndirilenler / Fizik Defteri klasöründe':''}.`:'Henüz yedek alınmadı.';
+  if(a!=='kapali')t+=inApp()?` Otomatik yedek ${a==='gun'?'her gün':'haftada bir'} alınır.`:` Zamanı gelince (${a==='gun'?'her gün':'haftada bir'}) hatırlatılır; tarayıcıda dosya kendiliğinden indirilmez.`;else t+=' Otomatik yedek kapalı.';return t}
+function yedekKaydedildi(ad,oto){lsSet(OY,JSON.stringify({t:Date.now(),ad,oto:!!oto}));const p=$('#oyDurum');if(p)p.textContent=oyDurumMetin();const b=$('#oyb');if(b)b.hidden=true}
+let oyCalisiyor=false;
+async function otoYedek(){if(!S||DEMO||oyCalisiyor||!classes().length||oyAyar()==='kapali')return;const s=oySon();if(s&&Date.now()-s.t<oyAralik())return;
+  if(inApp()){oyCalisiyor=true;try{const ad=yedekAdi();if(await saveBlob(ad,yedekVeri())){yedekKaydedildi(ad,true);toast('Otomatik yedek alındı · İndirilenler / Fizik Defteri')}}finally{oyCalisiyor=false}return}
+  if(+lsGet(OYE)>Date.now())return;const b=$('#oyb');if(!b)return;const g=s?Math.floor((Date.now()-s.t)/864e5):null;$('#oybT').textContent=s?`Son yedekten bu yana ${g} gün geçti.`:'Henüz hiç yedek almadın.';b.hidden=false}
 function needPdf(){if(window.pdfMake&&window.pdfMake.createPdf&&needPdf.ok)return Promise.resolve();return PDFP||(PDFP=(async()=>{await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js','https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js']);await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js','https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js']);if(!window.pdfMake||!window.pdfMake.createPdf)throw new Error('pdfmake');needPdf.ok=true})().catch(e=>{PDFP=null;throw e}))}
 function pT(head,rows,widths,right,fz){right=right||[];const F=i=>i===fz?{fillColor:'#e9edfb'}:{};return{table:{headerRows:1,dontBreakRows:true,widths:widths||head.map(()=>'auto'),body:[head.map((h,i)=>Object.assign({text:h,bold:true,fontSize:7.5,color:i===fz?PAL.blue:PAL.mute,alignment:right.includes(i)?'right':'left'},F(i))),...rows.map(r=>r.map((v,i)=>Object.assign({alignment:right.includes(i)?'right':'left'},F(i),i===fz?{bold:true,color:PAL.blue}:{},v&&typeof v==='object'?v:{text:v==null?'':String(v)})))]},layout:{hLineWidth:(i,nd)=>i===1?1:(i===0||i===nd.table.body.length)?0:.5,vLineWidth:()=>0,hLineColor:i=>i===1?PAL.ink:PAL.line,paddingLeft:i=>i?5:0,paddingRight:()=>5,paddingTop:()=>3,paddingBottom:()=>3},margin:[0,2,0,10],fontSize:8.5}}
 const pH=t=>({text:t,fontSize:12,bold:true,color:PAL.blue,margin:[0,12,0,5]});
@@ -1090,12 +1106,13 @@ Yalnızca JSON döndür: {"gunler":{"1":["12-B","12-B","",…],"2":[…],"3":[�
   aiComment:(d,el)=>aiComment(d.k,d.i,el),
   sort:d=>{ui.sort[d.c]=d.k;render()},
   demoClear:async()=>{if(await askYes('Örnek veriler silinip boş bir defterle başlansın mı?','Boş başla')){startReal();location.hash='#bugun';commit()}},
-  backup:async()=>{const dl=await use('downloads');const fnm=`fizik-defteri-yedek-${today()}.json`,dat=JSON.stringify({uygulama:'fizik-defteri',surum:1,tarih:today(),veri:S});if(!dl){saveBlob(fnm,dat);return toast('Yedek indirildi')}try{await dl.save({filename:fnm,data:dat});toast('Yedek indirildi')}catch(e){toast(e&&e.code==='declined'?'İndirme iptal edildi':'Yedek indirilemedi')}},
+  backup:async()=>{const dl=await use('downloads');const fnm=yedekAdi(),dat=yedekVeri();if(!dl){if(await saveBlob(fnm,dat)){yedekKaydedildi(fnm,false);toast('Yedek indirildi')}return}try{await dl.save({filename:fnm,data:dat});yedekKaydedildi(fnm,false);toast('Yedek indirildi')}catch(e){toast(e&&e.code==='declined'?'İndirme iptal edildi':'Yedek indirilemedi')}},
   aiToggle:()=>{openAi($('#aip').hidden);if(!$('#aip').hidden)$('#aiq').focus()},aiSettings:()=>aiSettings(),aiKeyDel:()=>{lsSet(AK,'');mclose();aiSetup();toast('API anahtarı silindi')},aiClose:()=>openAi(false),
   aiEx:(d,el)=>{$('#aiq').value=el.textContent;$('#aiq').focus()},
   undo:d=>{const m=AI.msgs[+d.i];if(!m||!m.undo)return;if(m.ver!==VER)return toast('Bu işlemden sonra başka değişiklik yapıldı; geri alınamaz');S=fixup(JSON.parse(m.undo));DEMO=m.wasDemo;m.undone=true;commit();renderAi();toast('Geri alındı')},
   mclose:()=>{if(CONF){const f=CONF;CONF=null;f(false)}if(IMP&&!IMP.done){if(IMP.m){IMP.m.t='Vazgeçildi; sonuç girilmedi.';renderAi()}IMP=null}mclose()},
   aiFileX:()=>{AIF=null;showFile()},
+  oyErtele:()=>{lsSet(OYE,String(Date.now()+864e5));const b=$('#oyb');if(b)b.hidden=true},
   aiCoolReset:()=>{lsSet(AC,'');const w=$('#asW');if(w)w.innerHTML='';toast('Beklemeler sıfırlandı')},
   appReload:()=>{if(window.Android&&window.Android.reload)window.Android.reload();else location.reload()},
   appCheck:()=>{if(window.Android&&window.Android.checkUpdate){window.Android.checkUpdate();toast('Güncelleme denetleniyor…')}},
@@ -1136,7 +1153,8 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(f==='bell'){const a=S.meta.prog[t.dataset.k][+t.dataset.i];let v;try{v=hm(t.value)}catch(err){toast('Saati 08:30 biçiminde yaz');t.value=a[+t.dataset.j];return}a[+t.dataset.j]=v;if(tmin(a[0])>=tmin(a[1]))toast('Bitiş saati başlangıçtan sonra olmalı');commit()}
   else if(f==='cumaAyri'){S.meta.prog.cumaAyri=t.checked;commit()}
   else if(f==='aitxt'){const obj=t.dataset.k==='s'?(IDX[t.dataset.i]||{}).s:S.cls[t.dataset.i];if(!obj)return;obj.ai={t:t.value.trim(),d:today()};VER++;touch()}
-  else if(f==='stunote'){const o=IDX[t.dataset.s];if(!o)return;o.s.not=t.value.trim();VER++;touch()}});
+  else if(f==='stunote'){const o=IDX[t.dataset.s];if(!o)return;o.s.not=t.value.trim();VER++;touch()}
+  else if(f==='oy'){lsSet(OYA,t.value);const p=$('#oyDurum');if(p)p.textContent=oyDurumMetin();setTimeout(otoYedek,300)}});
 async function restore(inp){const f=inp.files[0];inp.value='';if(!f)return;try{const o=JSON.parse(await f.text());const v=o&&(o.veri||o.S||o);if(!v||!v.meta||!v.cls)throw new Error('Bu dosya bir defter yedeği değil');
   if(!await askYes('Şu anki kayıtlar yedektekiyle değiştirilsin mi?','Yedeği yükle'))return;S=fixup(v);DEMO=false;location.hash='#bugun';commit();toast('Yedek yüklendi')}catch(e){toast('Yedek okunamadı: '+(e.message||e))}}
 function psPreview(out,bad){PS.out=out;const e=PS.e,dn=e.tur!=='YAZ';$('#psP').innerHTML=(out.length?`<div class="tw" style="max-height:240px;overflow:auto"><table class="mini"><thead><tr><th>Öğrenci</th>${dn?'<th class="n fz">Fizik</th><th class="n">Toplam</th><th class="n">Puan</th><th class="n">Sıralama</th>':'<th class="n">Puan</th>'}</tr></thead><tbody>${out.map(({s,r})=>`<tr><td>${esc(s.ad)}</td>${(dn?['f','tn','pu','s']:['p']).map(k=>`<td class="n${k==='f'?' fz':''}${k==='f'&&isNum(r.f)&&r.f>TUR[e.tur].max?' bad':''}">${isNum(r[k])?(k==='s'?r[k].toLocaleString('tr-TR'):fn(r[k],2)):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+(bad.length?`<p class="bad sm">Eşleşmeyen ${bad.length} satır: ${esc(bad.slice(0,5).join(' | '))}${bad.length>5?'…':''}</p>`:'')+(!out.length&&!bad.length?'<p class="mute">Satır bulunamadı.</p>':'');
@@ -1149,10 +1167,12 @@ function localBoot(){let v=null;try{v=JSON.parse(localStorage.getItem(LS)||'null
 (async()=>{render();const[db,user]=await Promise.all([use('db'),use('user')]);let id=null;try{id=user&&user.id?await user.id():null}catch(e){}
   if(db&&id){COL=db.collection('data/users/'+id);const tm=setTimeout(()=>{if(!S)setSync('Kayıtlara ulaşılamıyor, bekleniyor…',true)},10000);
     try{const snap=await COL.get();clearTimeout(tm);MODE='db';if(snap.empty){S=demo();DEMO=true}else{const docs={};snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data()||{}));docs[d.id]=v;saved[d.id]=JSON.stringify(v)});S=fromDocs(docs);DEMO=false}}
-    catch(e){clearTimeout(tm);localBoot();setSync('Bulut kaydı açılamadı; bu tarayıcıya kaydediliyor',true)}}
+    catch(e){clearTimeout(tm);localBoot();setSync('Bulut kaydı açılamadı; bu cihaza kaydediliyor',true)}}
   else localBoot();
-  setSync(DEMO?'Örnek veri · kaydedilmiyor':MODE==='db'?'Kaydedildi':MODE==='local'?'Bu tarayıcıya kaydediliyor':'Kayıt yapılamıyor',MODE==='none'&&!DEMO);
-  render();await aiSetup()})();
+  setSync(DEMO?'Örnek veri · kaydedilmiyor':MODE==='db'?'Kaydedildi':MODE==='local'?'Bu cihaza kaydediliyor':'Kayıt yapılamıyor',MODE==='none'&&!DEMO);
+  render();await aiSetup();setTimeout(otoYedek,5000)})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(otoYedek,2000)});
+setInterval(otoYedek,6*3600e3);
 }
 </script>
 </body>
