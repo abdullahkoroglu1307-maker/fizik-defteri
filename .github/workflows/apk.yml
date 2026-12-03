@@ -2,7 +2,11 @@ name: APK derle
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -20,9 +24,20 @@ jobs:
       - name: APK oluştur
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk FizikDefteri.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: FizikDefteri-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: FizikDefteri.apk
+
+      # Telefondan her zaman aynı bağlantıyla indirilebilsin:
+      # https://github.com/<kullanıcı>/<depo>/releases/latest/download/FizikDefteri.apk
+      - name: Sürüm yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Fizik Defteri 1.0.${{ github.run_number }}
+          files: FizikDefteri.apk
+          make_latest: true

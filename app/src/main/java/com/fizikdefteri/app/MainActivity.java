@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
@@ -37,10 +38,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,14 +65,21 @@ public class MainActivity extends Activity {
     private static final int STORAGE_REQUEST = 42;
     private static final int MAX_SHARED_BYTES = 25 * 1024 * 1024;
 
+    private static final long UPDATE_INTERVAL_MS = 30L * 60L * 1000L;
+
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private boolean pageLoaded = false;
-    private String pendingJs = null;
+    private final List<String> pendingJs = new ArrayList<>();
+    private SharedPreferences prefs;
+    private volatile boolean checking = false;
+    private long lastCheck = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("fizikdefteri", MODE_PRIVATE);
+        dropOldUpdateAfterApkChange();
         boolean night = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int bg = night ? Color.parseColor("#0F1216") : Color.WHITE;
@@ -89,6 +102,15 @@ public class MainActivity extends Activity {
 
         web.loadUrl(START_URL);
         handleIncoming(getIntent());
+        checkForUpdate(false);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (System.currentTimeMillis() - lastCheck > UPDATE_INTERVAL_MS) {
+            checkForUpdate(false);
+        }
     }
 
     /** Durum çubuğu, gezinme çubuğu ve klavye için kenar boşlukları. */
@@ -157,9 +179,9 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 pageLoaded = true;
-                if (pendingJs != null) {
-                    String js = pendingJs;
-                    pendingJs = null;
+                List<String> queued = new ArrayList<>(pendingJs);
+                pendingJs.clear();
+                for (String js : queued) {
                     web.evaluateJavascript(js, null);
                 }
             }
@@ -250,7 +272,9 @@ public class MainActivity extends Activity {
             return notFound();
         }
         try {
-            InputStream in = getAssets().open(p);
+            File updated = updatedPage();
+            InputStream in = "index.html".equals(p) && updated.isFile()
+                    ? new FileInputStream(updated) : getAssets().open(p);
             WebResourceResponse r = new WebResourceResponse(mimeOf(p), "UTF-8", in);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
@@ -316,6 +340,106 @@ public class MainActivity extends Activity {
         if (!list.contains(v)) list.add(v);
     }
 
+    /* ---------- kendini güncelleme ---------- */
+
+    /** GitHub'dan indirilen güncel sayfa; yoksa APK içindeki sayfa kullanılır. */
+    private File updatedPage() {
+        return new File(new File(getFilesDir(), "www"), "index.html");
+    }
+
+    /** Yeni bir APK kurulduysa eski indirilen sayfayı bırak; APK zaten en yeni sayfayı içerir. */
+    private void dropOldUpdateAfterApkChange() {
+        if (prefs.getInt("apkVersion", -1) != BuildConfig.VERSION_CODE) {
+            //noinspection ResultOfMethodCallIgnored
+            updatedPage().delete();
+            prefs.edit().putInt("apkVersion", BuildConfig.VERSION_CODE).remove("updatedAt").apply();
+        }
+    }
+
+    private void runJs(String js) {
+        if (web == null) return;
+        if (pageLoaded) {
+            web.evaluateJavascript(js, null);
+        } else {
+            pendingJs.add(js);
+        }
+    }
+
+    private void status(String msg) {
+        if (msg == null) return;
+        runOnUiThread(() -> runJs("window.appUpdateStatus&&window.appUpdateStatus(" + JSONObject.quote(msg) + ")"));
+    }
+
+    /** GitHub'daki sayfa değiştiyse indirir; sayfaya "yeni sürüm hazır" haberi verir. */
+    private void checkForUpdate(boolean manual) {
+        if (checking) return;
+        checking = true;
+        lastCheck = System.currentTimeMillis();
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(BuildConfig.UPDATE_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                c.setRequestProperty("Cache-Control", "no-cache");
+                int code = c.getResponseCode();
+                if (code != 200) throw new IOException("sunucu yanıtı " + code);
+                byte[] data;
+                try (InputStream in = c.getInputStream()) {
+                    data = readLimited(in, 10 * 1024 * 1024);
+                }
+                String head = new String(data, 0, Math.min(data.length, 4000), StandardCharsets.UTF_8);
+                if (data.length < 50000 || !head.startsWith("<!DOCTYPE html") || !head.contains("Fizik Sınıf Defteri")) {
+                    throw new IOException("indirilen dosya geçerli değil");
+                }
+                byte[] current = currentPage();
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                if (current != null && MessageDigest.isEqual(md.digest(current), md.digest(data))) {
+                    status(manual ? "Uygulama güncel." : null);
+                    return;
+                }
+                File target = updatedPage();
+                File dir = target.getParentFile();
+                if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("klasör oluşturulamadı");
+                File tmp = new File(dir, "index.tmp");
+                try (FileOutputStream o = new FileOutputStream(tmp)) {
+                    o.write(data);
+                }
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                if (!tmp.renameTo(target)) throw new IOException("kaydedilemedi");
+                prefs.edit().putLong("updatedAt", System.currentTimeMillis()).apply();
+                runOnUiThread(() -> runJs("window.appUpdateReady&&window.appUpdateReady()"));
+            } catch (Exception e) {
+                status(manual ? "Güncelleme denetlenemedi: " + e.getMessage() : null);
+            } finally {
+                if (c != null) c.disconnect();
+                checking = false;
+            }
+        }).start();
+    }
+
+    private byte[] currentPage() {
+        try (InputStream in = updatedPage().isFile() ? new FileInputStream(updatedPage()) : getAssets().open("index.html")) {
+            return readLimited(in, 10 * 1024 * 1024);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static byte[] readLimited(InputStream in, int max) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        int total = 0;
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > max) throw new IOException("dosya çok büyük");
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
     /* ---------- dosya paylaşımı ile gelen ---------- */
 
     private void handleIncoming(Intent it) {
@@ -337,14 +461,7 @@ public class MainActivity extends Activity {
                         + JSONObject.quote(Base64.encodeToString(bytes, Base64.NO_WRAP)) + ","
                         + JSONObject.quote(name) + ","
                         + JSONObject.quote(mime == null ? "" : mime) + ")";
-                runOnUiThread(() -> {
-                    if (web == null) return;
-                    if (pageLoaded) {
-                        web.evaluateJavascript(js, null);
-                    } else {
-                        pendingJs = js;
-                    }
-                });
+                runOnUiThread(() -> runJs(js));
             } catch (Exception e) {
                 toast("Dosya alınamadı: " + e.getMessage());
             }
@@ -454,6 +571,44 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void reload() {
+            runOnUiThread(() -> {
+                if (web != null) web.reload();
+            });
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            checkForUpdate(true);
+        }
+
+        @JavascriptInterface
+        public void resetUpdate() {
+            //noinspection ResultOfMethodCallIgnored
+            updatedPage().delete();
+            prefs.edit().remove("updatedAt").apply();
+            reload();
+        }
+
+        @JavascriptInterface
+        public void openApkPage() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.APK_URL)));
+                } catch (ActivityNotFoundException e) {
+                    toast("Tarayıcı açılamadı");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String info() {
+            return "{\"surum\":" + JSONObject.quote(BuildConfig.VERSION_NAME)
+                    + ",\"guncel\":" + updatedPage().isFile()
+                    + ",\"tarih\":" + prefs.getLong("updatedAt", 0L) + "}";
         }
     }
 }

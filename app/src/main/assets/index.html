@@ -253,6 +253,7 @@ td.fz .ni{border-color:color-mix(in srgb,var(--blue) 55%,var(--line));font-weigh
   <span class="sync" id="sync">Açılıyor…</span>
 </header>
 <div class="banner" id="banner" hidden><span><b>Örnek verilerle açıldı.</b> Buradaki değişiklikler kaydedilmez; kendi sınıf listeni yüklediğinde örnekler silinir ve kayıt başlar.</span><button class="b sm pri" data-act="upload">Sınıf listesi yükle</button><button class="b sm" data-act="demoClear">Örnekleri sil, boş başla</button></div>
+<div class="banner" id="upd" hidden><span><b>Yeni sürüm indirildi.</b> Yenileyince geçerli olur; verilerin korunur.</span><button class="b sm pri" data-act="appReload">Şimdi yenile</button></div>
 <main id="view"><section class="band"><p class="mute">Sınıf defteri açılıyor…</p></section></main>
 
 <div class="aiw">
@@ -497,7 +498,10 @@ const alertLi=a=>`<li class="al l${a.lvl}"><span><a href="#o-${a.s.id}"><b>${esc
 function vClasses(){const cl=classes();
   return `<section class="band"><div class="wrap"><div class="sh"><h1>Sınıflar</h1><div class="btns"><button class="b pri" data-act="upload">Sınıf listesi yükle</button><button class="b" data-act="clsNew">Boş sınıf ekle</button></div></div>
 ${cl.length?`<div class="cards">${cl.map(c=>{const C=cs(c),last=[...c.ders].sort(byDate).at(-1);return `<a class="ccard" href="#s-${c.id}"><span class="cn">${esc(c.ad)}</span><span class="mute sm">${c.ogr.length} öğrenci · ${c.ders.length} ders kaydı · ${c.sinav.length} sınav · ${c.odev.length} ödev</span><span class="cl">${last?'Son konu: '+esc(cut(last.k||'—',48)):'Henüz ders kaydı yok'}</span><span class="cs"><span>Devam <b>${pct(C.devam)}</b></span><span>Ödev <b>${pct(C.hw)}</b></span><span>TYT <b>${fn(C.ex.TYT.m,2)}</b></span><span>AYT <b>${fn(C.ex.AYT.m,2)}</b></span><span>Yazılı <b>${fn(C.ex.YAZ.m,1)}</b></span></span></a>`}).join('')}</div>`:'<p class="mute">Henüz sınıf yok. Sınıf listesi yükleyerek başla.</p>'}
-<div class="pan" style="margin-top:28px"><h3>Yedek</h3><p class="sm mute">Tüm kayıtları JSON dosyası olarak indir ya da bir yedekten geri yükle.</p><div class="btns"><button class="b" data-act="backup">Yedek indir</button><label class="b">Yedekten yükle<input type="file" id="restoreF" accept=".json,application/json" hidden></label></div></div></div></section>`}
+<div class="pan" style="margin-top:28px"><h3>Yedek</h3><p class="sm mute">Tüm kayıtları JSON dosyası olarak indir ya da bir yedekten geri yükle.</p><div class="btns"><button class="b" data-act="backup">Yedek indir</button><label class="b">Yedekten yükle<input type="file" id="restoreF" accept=".json,application/json" hidden></label></div></div>${appPanel()}</div></section>`}
+function appInfo(){try{return window.Android&&window.Android.info?JSON.parse(window.Android.info()):null}catch(e){return null}}
+function appPanel(){const i=appInfo();if(!i)return'';const t=i.tarih?new Date(i.tarih):null;
+  return `<div class="pan" style="margin-top:16px"><h3>Uygulama</h3><p class="sm mute">Sürüm ${esc(i.surum)} · ${i.guncel?`sayfa GitHub'dan güncellendi${t?' ('+t.getDate()+' '+AY[t.getMonth()]+' '+pad(t.getHours())+':'+pad(t.getMinutes())+')':''}`:'APK ile gelen sayfa kullanılıyor'}. Uygulama açılışta yeni sürümü kendisi denetler.</p><div class="btns"><button class="b" data-act="appCheck">Güncellemeyi denetle</button>${i.guncel?'<button class="b" data-act="appReset">APK ile gelen sürüme dön</button>':''}<button class="b" data-act="appApk">En son APK'yı indir</button></div></div>`}
 
 function vClass(c){const C=cs(c),tab=ui.ctab[c.id]||'ogr';const TABS=[['ogr','Öğrenciler'],['ders','Ders defteri'],['sinav','Sınavlar'],['odev','Ödevler'],['analiz','Analiz']];
   const body=tab==='ders'?tDersTab(c):tab==='sinav'?tSinavTab(c,C):tab==='odev'?tOdevTab(c):tab==='analiz'?tAnalizTab(c,C):tOgrTab(c,C);
@@ -984,6 +988,8 @@ function impApply(){const st=IMP;if(!st)return;const tur=$('#imT').value,b=$('#i
   AI.turns.push({role:'user',content:`[Deneme sonuç listesi yüklendi: ${st.file?st.file.name:''}]`},{role:'assistant',content:msg});
   const k=norm(st.cmd);if(k&&SAMPLE&&!/^(bu(nu|nlari)? )?(sonuc(lari)? )?(listesini? )?(sisteme )?(gir|isle|yukle|ekle|kaydet)( lutfen| misin)?$/.test(k))setTimeout(()=>aiRun(st.cmd,`\n\n[Not: Ekteki deneme sonuç listesi az önce sisteme girildi (${tur}, “${b}”, ${t}). Sonuçları yeniden girme; komuttaki diğer işlemleri yap. Başka işlem yoksa kısaca onayla.]`,true),300)}
 window.appReceiveFile=(b64,name,mime)=>{try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);AIF=new File([u],name||'dosya',{type:mime||''});showFile();openAi(true);toast('Dosya alındı: '+AIF.name+' · istersen komut yaz, sonra Gönder')}catch(e){toast('Dosya açılamadı')}};
+window.appUpdateReady=()=>{const u=$('#upd');if(u)u.hidden=false};
+window.appUpdateStatus=m=>toast(String(m||''));
 window.appBack=()=>{if(!$('#modal').hidden){A.mclose();return true}if(!$('#aip').hidden){openAi(false);return true}return false};
 addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
@@ -1059,6 +1065,10 @@ Yalnızca JSON döndür: {"gunler":{"1":["12-B","12-B","",…],"2":[…],"3":[�
   undo:d=>{const m=AI.msgs[+d.i];if(!m||!m.undo)return;if(m.ver!==VER)return toast('Bu işlemden sonra başka değişiklik yapıldı; geri alınamaz');S=fixup(JSON.parse(m.undo));DEMO=m.wasDemo;m.undone=true;commit();renderAi();toast('Geri alındı')},
   mclose:()=>{if(CONF){const f=CONF;CONF=null;f(false)}if(IMP&&!IMP.done){if(IMP.m){IMP.m.t='Vazgeçildi; sonuç girilmedi.';renderAi()}IMP=null}mclose()},
   aiFileX:()=>{AIF=null;showFile()},
+  appReload:()=>{if(window.Android&&window.Android.reload)window.Android.reload();else location.reload()},
+  appCheck:()=>{if(window.Android&&window.Android.checkUpdate){window.Android.checkUpdate();toast('Güncelleme denetleniyor…')}},
+  appReset:async()=>{if(await askYes('Uygulama, kurulu APK ile gelen sayfaya dönsün mü? Verilerin silinmez.','Geri dön')&&window.Android&&window.Android.resetUpdate)window.Android.resetUpdate()},
+  appApk:()=>{if(window.Android&&window.Android.openApkPage)window.Android.openApkPage()},
   hwPick:(d,el)=>{const f=el.closest('form'),c=S.cls[f.dataset.c],tur=$('#hwQT').value,lim=num($('#hwQV').value);if(lim===null)return toast('Net sınırını yaz');const r=kosulSec(c,{tur,deger:lim});const nt=$('#hwQN');
     if(!r.e){nt.textContent=`${c.ad} sınıfında ${tur} denemesi yok.`;return}const ids=new Set(r.sel.map(x=>x.s.id));document.querySelectorAll('[data-kim]').forEach(x=>{x.checked=ids.has(x.dataset.kim)});
     nt.textContent=`“${r.e.b}” (${fd(r.e.t)}): fizik neti ${fn(lim,2)} altında ${ids.size} öğrenci seçildi${r.girmeyen.length?` · ${r.girmeyen.length} öğrenci bu sınava girmemiş`:''}.`},

@@ -3,6 +3,17 @@
 Bu klasör, Fizik Defteri'nin Android projesidir. Derlenince telefona kurulabilen bir **APK** çıkar.
 Uygulamanın kendisi `app/src/main/assets/index.html` dosyasıdır; Android tarafı onu tam ekran açar.
 
+## Güncellemeler nasıl gelir
+- Bu depoya yapılan her gönderimde GitHub yeni bir APK derler ve **Releases** bölümünde yayınlar.
+  Telefondan her zaman şu bağlantıyla en son APK indirilir:
+  `https://github.com/abdullahkoroglu1307-maker/fizik-defteri/releases/latest/download/FizikDefteri.apk`
+- Uygulama açılırken (ve yarım saatte bir) bu depodaki `app/src/main/assets/index.html` dosyasına bakar.
+  Değiştiyse indirir, üstte **"Yeni sürüm indirildi · Şimdi yenile"** şeridi çıkar. Yani sayfadaki değişiklikler için
+  APK'yı yeniden kurmak gerekmez; yalnızca Android tarafı (izinler, simge, paylaşım vb.) değiştiğinde yeni APK kurulur.
+- Bütün sürümler aynı anahtarla imzalanır; yeni APK eskisinin üzerine kurulur ve **veriler silinmez**.
+- Sınıflar sayfasının altındaki **Uygulama** bölümünden sürüm görülür, güncelleme elle denetlenir ya da
+  APK ile gelen sayfaya dönülür.
+
 ## APK'yı almanın iki yolu
 
 ### 1. GitHub ile (bilgisayara bir şey kurmadan)
@@ -41,5 +52,6 @@ Uygulamanın kendisi `app/src/main/assets/index.html` dosyasıdır; Android tara
 ## Teknik
 - Paket adı: `com.fizikdefteri.app`, minSdk 24, targetSdk 35, Android Gradle Plugin 8.7.3, Gradle 8.14.3.
 - Sayfa `https://appassets.androidplatform.net/index.html` adresinden yerel olarak sunulur; veriler bu adresin yerel deposundadır.
-- Hata ayıklama (debug) imzalıdır; Play Store'a yüklemek için imzalı sürüm (release) oluşturmak gerekir.
+- İmza anahtarı `app/fizikdefteri.keystore` kişisel kullanım içindir ve depoda açık durur. Play Store'a yüklemek için ayrı, gizli bir anahtar gerekir.
+- Sürüm numarası GitHub Actions çalıştırma numarasından gelir (1.0.N).
 - `assets/lib/pdfjs`: Mozilla pdf.js 6.2.108 (Apache 2.0).

@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+// GitHub Actions'taki her derleme bir üst sürüm numarası alır (güncelleme olarak kurulabilsin diye)
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+// Uygulamanın kendini güncellerken sayfayı indireceği depo
+def repoName = System.getenv('GITHUB_REPOSITORY') ?: 'abdullahkoroglu1307-maker/fizik-defteri'
+
 android {
     namespace 'com.fizikdefteri.app'
     compileSdk 35
@@ -10,13 +15,37 @@ android {
         applicationId 'com.fizikdefteri.app'
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+        buildConfigField 'String', 'UPDATE_URL',
+                "\"https://raw.githubusercontent.com/${repoName}/main/app/src/main/assets/index.html\""
+        buildConfigField 'String', 'APK_URL',
+                "\"https://github.com/${repoName}/releases/latest/download/FizikDefteri.apk\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // Her derleme aynı anahtarla imzalanır; yeni APK eskisinin üzerine kurulur ve veriler korunur.
+    // Anahtar kişisel kullanım içindir (depoda açık durur); Play Store için ayrı, gizli bir anahtar gerekir.
+    signingConfigs {
+        fixed {
+            storeFile file('fizikdefteri.keystore')
+            storeType 'pkcs12'
+            storePassword 'fizikdefteri'
+            keyAlias 'fizikdefteri'
+            keyPassword 'fizikdefteri'
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
     }
 
@@ -25,7 +54,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // Uygulama sayfası ve pdf.js sıkıştırılmadan paketlenir
     androidResources {
         noCompress 'html', 'mjs'
     }
