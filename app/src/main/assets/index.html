@@ -213,7 +213,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ma{justify-self:start;background:var(--soft);border-radius:12px 12px 12px 3px;padding:10px 12px;max-width:94%}
 .ma p:last-child{margin-bottom:0}
 .alog{margin:6px 0;padding:0;list-style:none;font-size:14px;display:grid;gap:3px}
-.alog li::before{content:"✓ ";color:var(--ok);font-weight:800}.alog li.bad::before{content:"✗ ";color:var(--red)}
+.alog li::before{content:"✓ ";color:var(--ok);font-weight:800}.alog li.bad::before{content:"✗ ";color:var(--red)}.alog li.inf::before{content:"↪ ";color:var(--org)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer;text-align:left;min-height:40px}
 .aib{display:flex;gap:6px;background:var(--ink);padding:7px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.22);position:relative}
@@ -701,7 +701,7 @@ function pdfClass(cid){const c=S.cls[cid];if(!c)return;const C=cs(c);const cont=
   return makePdf(cont,`${c.ad} fizik sınıf raporu.pdf`,c.ad)}
 
 /* ---------- AI ---------- */
-const AIERR={not_granted:'AI kullanımına izin verilmedi.',sampling_disabled:'Bu hesapta AI kullanılamıyor.',rate_limited:'Çok sık istek gönderildi ya da kullanım sınırına ulaşıldı; biraz sonra yeniden dene.',session_expired:'Oturum süresi dolmuş; yeniden giriş yap.',refused:'Bu istek yanıtlanamadı; farklı yazmayı dene.',empty_completion:'Yanıt gelmedi; komutu kısaltıp yeniden dene.',invalid_json:'AI yanıtı okunamadı; yeniden dene.',prompt_too_large:'Veri çok büyük; daha kısa bir komut dene.',tools_unavailable:'Bu görünüm araç kullanımını desteklemiyor.',images_unavailable:'Bu görünümde fotoğraf gönderilemiyor.',image_rejected:'Fotoğraf kabul edilmedi; başka bir dosya dene.',upstream_error:'Bağlantı sorunu; yeniden dene.',api_key:'Gemini API anahtarı geçersiz ya da yetkisiz; AI ayarlarından kontrol et.',api_quota:'Gemini kullanım sınırı doldu (ücretsiz katmanda dakikalık ve günlük sınır var); biraz sonra yeniden dene.',api_model:'Model bulunamadı; AI ayarlarından başka bir model seç.',api_bad:'Gemini isteği reddetti.'};
+const AIERR={not_granted:'AI kullanımına izin verilmedi.',sampling_disabled:'Bu hesapta AI kullanılamıyor.',rate_limited:'Çok sık istek gönderildi ya da kullanım sınırına ulaşıldı; biraz sonra yeniden dene.',session_expired:'Oturum süresi dolmuş; yeniden giriş yap.',refused:'Bu istek yanıtlanamadı; farklı yazmayı dene.',empty_completion:'Yanıt gelmedi; komutu kısaltıp yeniden dene.',invalid_json:'AI yanıtı okunamadı; yeniden dene.',prompt_too_large:'Veri çok büyük; daha kısa bir komut dene.',tools_unavailable:'Bu görünüm araç kullanımını desteklemiyor.',images_unavailable:'Bu görünümde fotoğraf gönderilemiyor.',image_rejected:'Fotoğraf kabul edilmedi; başka bir dosya dene.',upstream_error:'Bağlantı sorunu; yeniden dene.',api_key:'Gemini API anahtarı geçersiz ya da yetkisiz; AI ayarlarından kontrol et.',api_quota:'Gemini kullanım sınırı doldu (ücretsiz katmanda dakikalık ve günlük sınır var); biraz sonra yeniden dene.',api_model:'Model bulunamadı; AI ayarlarından başka bir model seç.',api_bad:'Gemini isteği reddetti.',api_quota_all:'Yedekler dahil bütün modellerin kotası doldu.'};
 const AI={msgs:[],turns:[],busy:false,ctl:null,cur:null,changed:false};
 const EXS=['Son TYT denemesinde fizik neti 3\'ün altında olanlara “Hareket tekrar testi” ödevini ver','Son AYT denemesinde fizik neti 5\'in altında kimler var?','12-B bugün Atom modelleri soru çözümü yaptık, Can Kılıç ve Esra yoktu','11-A\'ya “Tork test 1” ödevi ver, teslim pazartesi','12-D son ödevi Mert ve Sude yapmadı, diğerleri yaptı','12-B TYT Deneme 5: Ahmet 5,25 net, Elif 6, Mehmet 3,5','Cuma 6. ders 13:50–14:30 olsun','Devamsızlığı en çok olan 5 öğrenci kim?','Zeynep Çelik\'in raporunu çıkar'];
 function did(t){const m=AI.cur;if(m){m.log.push({ok:true,t});AI.changed=true}commit();renderAi()}
@@ -815,7 +815,7 @@ function setAiBusy(b){const g=$('#aiGo');g.textContent=b?'Durdur':'Gönder';g.cl
 function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
 function renderAi(){const box=$('#aim');if(!box||$('#aip').hidden)return;
   if(!AI.msgs.length){box.innerHTML=SAMPLE?`<p class="mute sm">Ne yapmak istediğini yaz; örnekler:</p><div class="chips">${EXS.map(e=>`<button class="chip" data-act="aiEx">${esc(e)}</button>`).join('')}</div>`:'<p>AI asistanı için Gemini API anahtarı gerekiyor. Anahtarı bir kez girersin, bu tarayıcıda saklanır.</p><button class="b pri" data-act="aiSettings">API anahtarını gir</button>';return}
-  box.innerHTML=AI.msgs.map((m,i)=>m.r==='u'?`<div class="mu">${m.file?`<span class="fl1">Dosya: ${esc(m.file)}</span>`:''}${esc(m.t)}</div>`:`<div class="ma">${m.t?`<p>${md(m.t)}</p>`:m.busy?'<p class="mute">Düşünüyor…</p>':''}${m.log.length?`<ul class="alog">${m.log.map(l=>`<li class="${l.ok?'':'bad'}">${esc(l.t)}</li>`).join('')}</ul>`:''}${m.err?`<p class="bad">${esc(m.err)}</p>`:''}${m.undo&&!m.undone&&m.ver===VER?`<button class="b sm" data-act="undo" data-i="${i}">Geri al</button>`:''}${m.undone?'<p class="sm mute">Geri alındı.</p>':''}</div>`).join('');
+  box.innerHTML=AI.msgs.map((m,i)=>m.r==='u'?`<div class="mu">${m.file?`<span class="fl1">Dosya: ${esc(m.file)}</span>`:''}${esc(m.t)}</div>`:`<div class="ma">${m.t?`<p>${md(m.t)}</p>`:m.busy?'<p class="mute">Düşünüyor…</p>':''}${m.log.length?`<ul class="alog">${m.log.map(l=>`<li class="${l.info?'inf':l.ok?'':'bad'}">${esc(l.t)}</li>`).join('')}</ul>`:''}${m.err?`<p class="bad">${esc(m.err)}</p>`:''}${m.undo&&!m.undone&&m.ver===VER?`<button class="b sm" data-act="undo" data-i="${i}">Geri al</button>`:''}${m.undone?'<p class="sm mute">Geri alındı.</p>':''}</div>`).join('');
   box.scrollTop=box.scrollHeight}
 async function aiFallback(input,ctl,m){const spec=TOOLS.map(t=>`- ${t.name}: ${t.description} Girdi alanları: ${Object.keys(t.inputSchema.properties).join(', ')}`).join('\n');
   const inp=input.slice(0,-1).concat([{role:'user',content:input.at(-1).content+`\n\n(Araçları doğrudan çağıramıyorsun. Yalnızca JSON döndür: {"islemler":[{"arac":"araç adı","girdi":{…}}],"yanit":"öğretmene kısa Türkçe açıklama"}. Araçlar:\n${spec})`}]);
@@ -824,10 +824,10 @@ async function aiFallback(input,ctl,m){const spec=TOOLS.map(t=>`- ${t.name}: ${t
 async function aiRun(cmd,extra,noUser){if(!SAMPLE){aiSettings();return}openAi(true);const snap=JSON.stringify(S),wasDemo=DEMO;
   const m={r:'a',t:'',log:[],busy:true};if(noUser)AI.msgs.push(m);else AI.msgs.push({r:'u',t:cmd},m);if(AI.msgs.length>40)AI.msgs.splice(0,AI.msgs.length-40);AI.cur=m;AI.busy=true;AI.changed=false;setAiBusy(true);renderAi();
   const ctl=new AbortController();AI.ctl=ctl;const input=[{role:'user',content:aiRules()+'\n\nVERİLER\n'+aiState()},...AI.turns.slice(-8),{role:'user',content:cmd+(extra||'')}];
-  try{if(LIM&&LIM.tools){const tools=TOOLS.slice(0,LIM.tools.maxCount||TOOLS.length);const r=await SAMPLE(input,{tools,signal:ctl.signal,modelTier:$('#aiDeep').checked?'default':'quick',onText:({text})=>{m.t=text;renderAi()}});m.t=r.text;if(r.truncated)m.err='Yanıt yarıda kesildi.'}
+  try{if(LIM&&LIM.tools){const tools=TOOLS.slice(0,LIM.tools.maxCount||TOOLS.length);const r=await SAMPLE(input,{tools,signal:ctl.signal,modelTier:$('#aiDeep').checked?'default':'quick',onFallback:t=>{m.log.push({info:true,t});renderAi()},onText:({text})=>{m.t=text;renderAi()}});m.t=r.text;if(r.truncated)m.err='Yanıt yarıda kesildi.'}
     else await aiFallback(input,ctl,m);
     const ok=m.log.filter(l=>l.ok).map(l=>l.t);AI.turns.push({role:'user',content:cmd},{role:'assistant',content:((m.t||'')+(ok.length?'\n(Uygulanan: '+ok.join('; ')+')':'')).trim()||'(yanıt yok)'})}
-  catch(e){const code=e&&e.code;m.t=code==='refused'?'':(e&&e.text)||m.t;if(code!=='cancelled')m.err=(AIERR[code]||'AI yanıt veremedi.')+(AIMODE==='api'&&e&&e.message&&(code==='api_bad'||code==='upstream_error'||!AIERR[code])?' ('+e.message+')':'');else m.err='Durduruldu.'}
+  catch(e){const code=e&&e.code;m.t=code==='refused'?'':(e&&e.text)||m.t;if(code!=='cancelled')m.err=(AIERR[code]||'AI yanıt veremedi.')+(AIMODE==='api'&&e&&e.message&&(code==='api_bad'||code==='upstream_error'||code==='api_quota_all'||!AIERR[code])?' ('+e.message+')':'');else m.err='Durduruldu.'}
   finally{m.busy=false;AI.busy=false;AI.cur=null;setAiBusy(false);if(AI.changed){m.undo=snap;m.wasDemo=wasDemo;m.ver=VER}renderAi()}}
 function stuDigest(c,s,x,C){const L=[`Öğrenci: ${s.ad}, sınıf ${c.ad}`,`Devam: kayıtlı ${C.ders} dersin ${x.yok.length} tanesine gelmedi${x.yok.length?' (kaçırılan konular: '+x.yok.map(d=>d.k||'?').join(', ')+')':''}; geç: ${x.gec.length}`,`Ödev tamamlama: ${pct(x.hw)} (sınıf ${pct(C.hw)}), ${x.hwn} ödev değerlendirildi`];
   for(const t of['TYT','AYT']){const E=x.ex[t];if(E.rows.length)L.push(`${t} fizik (en çok ${TUR[t].max} net): `+E.rows.map(r=>`${r.e.b}: ${r.v===null?'girmedi':fn(r.v,2)} (sınıf ort ${fn(r.a,2)})`).join('; '))}
@@ -856,12 +856,34 @@ async function imgData(b){let blob=b,type=b.type||'';try{const bmp=await createI
   const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{mime:type,data:btoa(s)}}
 async function b64(b){const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 function gschema(x){if(Array.isArray(x))return x.map(gschema);if(!x||typeof x!=='object')return x;const o={};for(const[k,v]of Object.entries(x)){if(k==='enum'&&Array.isArray(v)){const en=v.filter(q=>q!=='');if(en.length)o.enum=en;continue}o[k]=k==='properties'?Object.fromEntries(Object.entries(v).map(([n,d])=>[n,gschema(d)])):gschema(v)}return o}
+const AF='fizik-defteri-gemini-yedek',AC='fizik-defteri-gemini-bekleme',AL='fizik-defteri-gemini-modeller';
+const VARSAYILAN_SIRA=['gemini-flash-latest','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3-flash-preview'];
 async function gfetch(path,body,signal){let r,j=null;
   try{r=await fetch(GBASE+path,{method:body?'POST':'GET',signal,headers:body?{'content-type':'application/json','x-goog-api-key':lsGet(AK)}:{'x-goog-api-key':lsGet(AK)},body:body?JSON.stringify(body):undefined})}
   catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled',message:'durduruldu'};throw{code:'upstream_error',message:'Gemini API\'ye bağlanılamadı'}}
   try{j=await r.json()}catch(e){}
-  if(!r.ok){const m=(j&&j.error&&j.error.message)||('HTTP '+r.status);throw{code:/api key|api_key/i.test(m)||r.status===401||r.status===403?'api_key':r.status===429?'api_quota':r.status===404?'api_model':r.status===400?'api_bad':'upstream_error',message:m}}
+  if(!r.ok){const er=(j&&j.error)||{},m=er.message||('HTTP '+r.status),det=Array.isArray(er.details)?er.details:[];
+    const ri=det.find(d=>/RetryInfo/.test(d['@type']||'')),qf=det.find(d=>/QuotaFailure/.test(d['@type']||''));
+    const retry=ri&&ri.retryDelay?parseFloat(ri.retryDelay):null,daily=!!(qf&&(qf.violations||[]).some(v=>/PerDay/i.test(String(v.quotaId||'')+String(v.quotaMetric||''))))||/per day|daily/i.test(m);
+    const code=/api key|api_key|has not been used|is disabled/i.test(m)||r.status===401?'api_key':r.status===429?'api_quota':r.status===404||r.status===403?'api_model':r.status===400?'api_bad':'upstream_error';
+    throw{code,message:m,status:r.status,retry,daily}}
   return j}
+const coolGet=()=>{try{return JSON.parse(lsGet(AC)||'{}')||{}}catch(e){return{}}};
+function coolSet(model,ms){const c=coolGet(),now=Date.now();for(const k of Object.keys(c))if(!(c[k]>now))delete c[k];if(model)c[model]=now+ms;lsSet(AC,Object.keys(c).length?JSON.stringify(c):'')}
+const isCool=m=>coolGet()[m]>Date.now();
+function msToPacificMidnight(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+((p.find(x=>x.type===t)||{}).value||0);return(86400-((g('hour')%24)*3600+g('minute')*60+g('second')))*1000+60000}catch(e){return 6*3600e3}}
+function coolFor(e){if(e.code==='api_quota')return e.daily?msToPacificMidnight():Math.max(20,Math.min(600,e.retry||60))*1000;if(e.code==='api_model')return 24*3600e3;return 60e3}
+const isFallbackErr=e=>!!e&&(e.code==='api_quota'||e.code==='api_model'||(e.status>=500&&e.status<600));
+const whyText=e=>e.code==='api_quota'?(e.daily?'günlük kotası doldu':'dakikalık sınıra takıldı'):e.code==='api_model'?'bu hesapta kullanılamıyor':'şu an yoğun';
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+(d.toDateString()!==new Date().toDateString()?' ('+d.getDate()+' '+AY[d.getMonth()]+')':'')};
+function rankModels(ids){const P=[/^gemini-flash-latest$/,/^gemini-[\d.]+-flash$/,/^gemini-flash-lite-latest$/,/^gemini-[\d.]+-flash-lite$/,/^gemini-[\d.]+-flash-preview$/,/^gemini-[\d.]+-flash-lite-preview$/,/^gemini-pro-latest$/,/^gemini-[\d.]+-pro$/,/^gemini-[\d.]+-pro-preview$/];
+  const ver=id=>parseFloat((/gemini-([\d.]+)/.exec(id)||[])[1]||'99');return ids.map(id=>({id,r:P.findIndex(re=>re.test(id))})).filter(x=>x.r>=0).sort((a,b)=>a.r-b.r||ver(b.id)-ver(a.id)).map(x=>x.id)}
+function modelChain(ana,on){ana=ana===undefined?gmodel():(ana||GDEF);on=on===undefined?lsGet(AF)!=='0':on;if(!on)return[ana];let list=[];try{const c=JSON.parse(lsGet(AL)||'null');if(c&&Array.isArray(c.ids))list=c.ids}catch(e){}
+  const out=[ana];for(const id of(list.length?rankModels(list):VARSAYILAN_SIRA))if(!out.includes(id))out.push(id);return out.slice(0,7)}
+async function refreshModelList(){try{const l=await gModels();lsSet(AL,JSON.stringify({t:Date.now(),ids:l.map(x=>x.id)}));return l}catch(e){return null}}
+function flattenContents(cs){for(const c of cs){c.parts=c.parts.filter(p=>!p.thought).map(p=>p.functionCall?{text:`[Araç çağrısı yapıldı: ${p.functionCall.name} ${JSON.stringify(p.functionCall.args||{})}]`}:p.functionResponse?{text:`[${p.functionResponse.name} sonucu: ${JSON.stringify(p.functionResponse.response).slice(0,6000)}]`}:p.inlineData?{inlineData:p.inlineData}:{text:String(p.text||'')}).filter(p=>p.inlineData||p.text);if(!c.parts.length)c.parts=[{text:'…'}]}
+  for(let i=cs.length-1;i>0;i--)if(cs[i].role===cs[i-1].role){cs[i-1].parts=cs[i-1].parts.concat(cs[i].parts);cs.splice(i,1)}
+  const last=cs[cs.length-1];if(last&&last.role==='user')last.parts.push({text:'[Not: Yukarıdaki araç çağrıları zaten yapıldı; tekrarlama. Kalan işlem varsa yap, sonra sonucu kısaca yaz.]'})}
 async function gModels(){const j=await gfetch('models?pageSize=200');return(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name)&&!/(embed|tts|image|live|audio|robotics|omni|computer|veo|imagen|aqa|gemma|learnlm|thinking-exp)/i.test(m.name)).map(m=>({id:m.name.replace(/^models\//,''),ad:m.displayName||m.name})).sort((a,b)=>b.id.localeCompare(a.id))}
 function makeGemini(){
   async function toContents(input,images){const turns=typeof input==='string'?[{role:'user',content:input}]:input;const out=[];
@@ -869,8 +891,12 @@ function makeGemini(){
     if(images){const list=images instanceof Blob?[images]:[...images];if(list.length){const ps=await Promise.all(list.map(async b=>{const x=b.type==='application/pdf'?{mime:'application/pdf',data:await b64(b)}:await imgData(b);return{inlineData:{mimeType:x.mime,data:x.data}}}));const l=out[out.length-1];l.parts=ps.concat(l.parts)}}return out}
   async function sample(input,opts){opts=opts||{};const signal=opts.signal,ts=opts.tools||[];const contents=await toContents(input,opts.images);
     const tools=ts.length?[{functionDeclarations:ts.map(t=>({name:t.name,description:t.description,parameters:gschema(t.inputSchema||{type:'object',properties:{}})}))}]:null;let text='',trunc=false;
+    const chain=modelChain();let mi=chain.findIndex(m=>!isCool(m));if(mi<0)throw allCool(chain);
     for(let round=0;round<10;round++){const body={contents};if(tools)body.tools=tools;if(opts.json)body.generationConfig={responseMimeType:'application/json'};
-      const j=await gfetch('models/'+encodeURIComponent(gmodel())+':generateContent',body,signal);const cand=j.candidates&&j.candidates[0];
+      let j;for(;;){const model=chain[mi];try{j=await gfetch('models/'+encodeURIComponent(model)+':generateContent',body,signal);sample.lastModel=model;break}
+        catch(e){if(!isFallbackErr(e)||chain.length<2)throw e;coolSet(model,coolFor(e));const nx=chain.findIndex(m=>!isCool(m));if(nx<0)throw allCool(chain,e);
+          if(opts.onFallback)opts.onFallback(`${model} ${whyText(e)}; ${chain[nx]} ile devam edildi`);if(contents.some(c=>c.parts.some(p=>p.functionCall||p.functionResponse)))flattenContents(contents);mi=nx}}
+      const cand=j.candidates&&j.candidates[0];
       if(!cand){if(j.promptFeedback&&j.promptFeedback.blockReason)throw{code:'refused',message:j.promptFeedback.blockReason};throw{code:'empty_completion',message:'boş yanıt'}}
       if(/SAFETY|PROHIBITED|BLOCKLIST/.test(cand.finishReason||''))throw{code:'refused',message:cand.finishReason};
       const parts=(cand.content&&cand.content.parts)||[];const t=parts.filter(q=>typeof q.text==='string'&&!q.thought).map(q=>q.text).join('').trim();
@@ -882,24 +908,29 @@ function makeGemini(){
         const fr={name:fc.name,response:resp};if(fc.id)fr.id=fc.id;res.push({functionResponse:fr})}
       contents.push({role:'user',parts:res});if(signal&&signal.aborted)throw{code:'cancelled',message:'durduruldu',text}}
     if(!text)text=ts.length?'İşlemler uygulandı.':'';if(!text)throw{code:'empty_completion',message:'boş yanıt'};return{text,truncated:trunc,modelTierApplied:'default'}}
+  function allCool(chain,e){const c=coolGet(),t=Math.min(...chain.map(m=>c[m]||Infinity));return{code:'api_quota_all',message:isFinite(t)?'en erken '+hhmm(t)+' civarında açılıyor':(e&&e.message)||'',status:429}}
   sample.json=async(input,opts)=>{const r=await sample(input,Object.assign({},opts,{tools:undefined,onText:undefined,json:true}));return parseLoose(r.text)};
   sample.limits=async()=>({maxPromptBytes:1000000,tools:{maxCount:64},images:{maxCount:5,maxInputBytes:30000000,mediaTypes:['image/jpeg','image/png','image/webp','image/heic','image/heif']}});
   return sample}
-async function aiSetup(){const s=await use('sample');if(s){SAMPLE=s;AIMODE='claude';LIM=await s.limits().catch(()=>null)}else if(lsGet(AK)){SAMPLE=makeGemini();AIMODE='api';LIM=await SAMPLE.limits()}else{SAMPLE=null;LIM=null;AIMODE='none'}
+async function aiSetup(){const s=await use('sample');if(s){SAMPLE=s;AIMODE='claude';LIM=await s.limits().catch(()=>null)}else if(lsGet(AK)){SAMPLE=makeGemini();AIMODE='api';LIM=await SAMPLE.limits();let c=null;try{c=JSON.parse(lsGet(AL)||'null')}catch(e){}if(!c||Date.now()-c.t>3*864e5)refreshModelList()}else{SAMPLE=null;LIM=null;AIMODE='none'}
   const q=$('#aiq');q.disabled=false;$('#aiGo').disabled=false;q.placeholder=SAMPLE?'Asistana yaz: “12-B bugün Atom modelleri işledim, Can Kılıç yoktu”':'AI için önce Gemini API anahtarını gir (AI düğmesine dokun)';
   $('#aiSet').hidden=AIMODE==='claude';$('#aiDeep').closest('label').hidden=AIMODE!=='claude';render();renderAi()}
 function aiSettings(){const k=lsGet(AK),m=lsGet(AM);
   modal(`<h2>AI ayarları · Gemini</h2><p class="sm">Bu dosya claude.ai dışında açıldığında AI, Google Gemini API anahtarınla çalışır. Anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> sayfasında “Create API key” ile alırsın. Ücretsiz katmanda dakikalık ve günlük kullanım sınırı vardır.</p><p class="sm mute">Anahtar yalnızca bu tarayıcıda saklanır ve yalnızca Google'ın Gemini API'sine gönderilir. Anahtar girilmiş bilgisayarı başkasıyla paylaşma.</p>
 <form class="frm" id="asf"><label class="fl">Gemini API anahtarı<input type="password" id="asK" autocomplete="off" spellcheck="false" placeholder="${k?'Kayıtlı: …'+esc(k.slice(-4))+' (değiştirmek için yenisini yaz)':'AIza…'}"></label>
-<label class="fl">Model<select id="asM"><option value="">Otomatik (${GDEF})</option>${m?`<option selected>${esc(m)}</option>`:''}</select></label><p class="sm mute" id="asL">${k?'Hesabındaki modeller yükleniyor…':'Anahtarı kaydedince hesabındaki modeller burada listelenir.'}</p><p id="asR" class="sm"></p>
+<label class="fl">Ana model<select id="asM"><option value="">Otomatik (${GDEF})</option>${m?`<option selected>${esc(m)}</option>`:''}</select></label>
+<label class="chk"><input type="checkbox" id="asF"${lsGet(AF)==='0'?'':' checked'}> Kota dolunca ya da model yoğunken sıradaki modele otomatik geç</label>
+<p class="sm mute" id="asS" style="margin:-6px 0 0">Yedek sırası: ${esc(modelChain().join(' → '))}</p><div id="asW">${coolHtml()}</div><p class="sm mute" id="asL">${k?'Hesabındaki modeller yükleniyor…':'Anahtarı kaydedince hesabındaki modeller burada listelenir.'}</p><p id="asR" class="sm"></p>
 <div class="mf">${k?'<button type="button" class="b red" data-act="aiKeyDel">Anahtarı sil</button><span style="flex:1"></span>':''}<button type="button" class="b" data-act="mclose">Vazgeç</button><button class="b pri" id="asGo">Kaydet ve dene</button></div></form>`);
   if(k)fillModels()}
-async function fillModels(){const sel=$('#asM'),l=$('#asL');if(!sel)return;try{const list=await gModels();const cur=lsGet(AM);if(!$('#asM'))return;
-    sel.innerHTML=`<option value="">Otomatik (${GDEF})</option>`+list.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.ad)} · ${esc(x.id)}</option>`).join('')+(cur&&!list.some(x=>x.id===cur)?`<option selected>${esc(cur)}</option>`:'');if(l)l.textContent=list.length+' model bulundu. Hızlı ve ucuz kullanım için “Flash” modelleri yeterli.'}
+function coolHtml(){const c=coolGet(),now=Date.now(),w=Object.keys(c).filter(m=>c[m]>now);return w.length?`<p class="sm" style="margin:0">Beklemede: ${w.map(m=>esc(m)+': '+hhmm(c[m])+' sonrası').join(' · ')}</p><button type="button" class="b sm" data-act="aiCoolReset">Beklemeleri sıfırla</button>`:''}
+const chainPreview=()=>{const s=$('#asS');if(s)s.textContent='Yedek sırası: '+modelChain($('#asM')?$('#asM').value:undefined,$('#asF')?$('#asF').checked:undefined).join(' → ')};
+async function fillModels(){const sel=$('#asM'),l=$('#asL');if(!sel)return;try{const list=await gModels();lsSet(AL,JSON.stringify({t:Date.now(),ids:list.map(x=>x.id)}));const cur=lsGet(AM);if(!$('#asM'))return;
+    sel.innerHTML=`<option value="">Otomatik (${GDEF})</option>`+list.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.ad)} · ${esc(x.id)}</option>`).join('')+(cur&&!list.some(x=>x.id===cur)?`<option selected>${esc(cur)}</option>`:'');if(l)l.textContent=list.length+' model bulundu. Hızlı ve ucuz kullanım için “Flash” modelleri yeterli.';chainPreview()}
   catch(e){if(l){l.className='sm bad';l.textContent='Model listesi alınamadı: '+(AIERR[e&&e.code]||'')+(e&&e.message?' ('+e.message+')':'')}}}
-async function aiSettingsSave(){const k=$('#asK').value.trim();if(k)lsSet(AK,k);lsSet(AM,$('#asM').value);if(!lsGet(AK)){$('#asR').textContent='API anahtarı gerekli.';return}
+async function aiSettingsSave(){const k=$('#asK').value.trim();if(k)lsSet(AK,k);lsSet(AM,$('#asM').value);lsSet(AF,$('#asF').checked?'1':'0');if(!lsGet(AK)){$('#asR').textContent='API anahtarı gerekli.';return}
   const go=$('#asGo'),r=$('#asR');go.disabled=true;r.className='sm mute';r.textContent='Bağlantı deneniyor…';await aiSetup();
-  try{await SAMPLE('Yalnızca "tamam" yaz.');mclose();toast('Gemini bağlantısı çalışıyor ('+gmodel()+')')}
+  try{await SAMPLE('Yalnızca "tamam" yaz.');mclose();toast('Gemini bağlantısı çalışıyor ('+(SAMPLE.lastModel||gmodel())+')')}
   catch(e){r.className='sm bad';r.textContent=(AIERR[e&&e.code]||'Bağlantı kurulamadı.')+(e&&e.message?' ('+e.message+')':'');go.disabled=false;fillModels()}}
 
 /* ---------- deneme sonuç listesi içe aktarma ---------- */
@@ -1065,6 +1096,7 @@ Yalnızca JSON döndür: {"gunler":{"1":["12-B","12-B","",…],"2":[…],"3":[�
   undo:d=>{const m=AI.msgs[+d.i];if(!m||!m.undo)return;if(m.ver!==VER)return toast('Bu işlemden sonra başka değişiklik yapıldı; geri alınamaz');S=fixup(JSON.parse(m.undo));DEMO=m.wasDemo;m.undone=true;commit();renderAi();toast('Geri alındı')},
   mclose:()=>{if(CONF){const f=CONF;CONF=null;f(false)}if(IMP&&!IMP.done){if(IMP.m){IMP.m.t='Vazgeçildi; sonuç girilmedi.';renderAi()}IMP=null}mclose()},
   aiFileX:()=>{AIF=null;showFile()},
+  aiCoolReset:()=>{lsSet(AC,'');const w=$('#asW');if(w)w.innerHTML='';toast('Beklemeler sıfırlandı')},
   appReload:()=>{if(window.Android&&window.Android.reload)window.Android.reload();else location.reload()},
   appCheck:()=>{if(window.Android&&window.Android.checkUpdate){window.Android.checkUpdate();toast('Güncelleme denetleniyor…')}},
   appReset:async()=>{if(await askYes('Uygulama, kurulu APK ile gelen sayfaya dönsün mü? Verilerin silinmez.','Geri dön')&&window.Android&&window.Android.resetUpdate)window.Android.resetUpdate()},
@@ -1095,6 +1127,7 @@ document.addEventListener('change',e=>{const t=e.target;
     t.classList.remove('err');if(Object.keys(r).length)ex.r[t.dataset.s]=r;else delete ex.r[t.dataset.s];VER++;MEMO={};const st=$('#exst');if(st)st.innerHTML=exStats(ex);
     const eb=view.querySelector(`.exb[data-e="${ex.id}"] small`);if(eb)eb.textContent=`${fd(ex.t)} · ort. ${fn(exAvg(ex),ex.tur==='YAZ'?1:2)}`;touch();return}
   if(t.id==='aiF'){AIF=t.files[0]||null;t.value='';showFile();if(AIF){openAi(true);$('#aiq').focus()}return}
+  if(t.id==='asM'||t.id==='asF'){chainPreview();return}
   if(t.name==='hwK'){const sel=$('#hwSel');if(sel)sel.hidden=t.value!=='sel';return}
   if(t.id==='imAll'){document.querySelectorAll('[data-imp]').forEach(x=>{x.checked=t.checked});impCount();return}
   if(t.dataset&&t.dataset.imp!=null){impCount();return}
